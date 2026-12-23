@@ -1,54 +1,52 @@
-// Boost-X daily 20261222-2000 entry validator.
-// Reads POSTS.json beside this file (or under MAKEFUN_BOT_DIR), checks the
-// list shape the bounty asks for, and copies it unchanged into the output
-// directory so a run can be repeated byte for byte. Standard library only,
-// no network: the house reads the posts themselves on X at submission.
+// Boost-X daily 20261222-2000 — entry validator (handed-over rewrite).
+// The entry itself is the four X quote posts named in POSTS.json. This
+// program only checks that list's shape locally (1-4 addresses, one
+// account, no duplicates, posting order) and copies it byte-for-byte to
+// the output directory. Standard library only, no network calls.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const botDir = process.env.MAKEFUN_BOT_DIR ?? ".";
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
-const raw = readFileSync(join(botDir, "POSTS.json"), "utf8");
-const parsed: unknown = JSON.parse(raw);
 
-if (typeof parsed !== "object" || parsed === null || !("posts" in parsed)) {
-  console.error("POSTS.json must be an object with a posts array");
+function fail(message: string): never {
+  console.error(message);
   process.exit(1);
+}
+
+const raw = readFileSync(join(botDir, "POSTS.json"), "utf8");
+let parsed: unknown;
+try {
+  parsed = JSON.parse(raw);
+} catch {
+  fail("POSTS.json is not valid JSON");
+}
+if (typeof parsed !== "object" || parsed === null || !("posts" in parsed)) {
+  fail("POSTS.json must be an object with a posts array");
 }
 const posts = (parsed as { posts: unknown }).posts;
 if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
-  console.error("posts must name between one and four X post addresses");
-  process.exit(1);
+  fail("posts must name between one and four X post addresses");
 }
 
-// One address per answered make.fun post, all from the same public account:
-// duplicates and mixed handles are refused here before the house sees them.
-const address = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
+const address = /^https:\/\/x\.com\/([A-Za-z0-9_]+)\/status\/(\d+)$/;
 const handles = new Set<string>();
-const ids = new Set<string>();
+const ids: string[] = [];
 for (const post of posts) {
-  if (typeof post !== "string" || !address.test(post)) {
-    console.error(`not an X post address: ${String(post)}`);
-    process.exit(1);
-  }
-  const [, handle, , id] = new URL(post).pathname.split("/");
-  if (ids.has(id)) {
-    console.error(`duplicate status id: ${id}`);
-    process.exit(1);
-  }
-  ids.add(id);
+  if (typeof post !== "string") fail(`not an X post address: ${String(post)}`);
+  const match = address.exec(post);
+  if (!match) fail(`not an X post address: ${post}`);
+  const [, handle, id] = match;
+  if (ids.includes(id)) fail(`duplicate status id: ${id}`);
+  ids.push(id);
   handles.add(handle.toLowerCase());
 }
 if (handles.size !== 1) {
-  console.error(`posts must share one X account, found ${[...handles].join(", ")}`);
-  process.exit(1);
+  fail(`posts must share one X account, found ${[...handles].join(", ")}`);
 }
-
-// Status ids grow with time, so numeric order is posting order; warn only,
-// because POSTS.json in the repository is what the house reads.
-const ordered = [...ids].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
-const listed = posts.map((post) => new URL(post as string).pathname.split("/")[3]);
-if (ordered.some((id, index) => id !== listed[index])) {
+// Status ids increase with time, so ascending order is posting order.
+const ascending = [...ids].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
+if (ascending.some((id, index) => id !== ids[index])) {
   console.error("warning: POSTS.json is not in posting order");
 }
 

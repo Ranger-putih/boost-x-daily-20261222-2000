@@ -24,6 +24,10 @@ Run locally:
 
 MIT licensed; see `LICENSE`.
 
+Submitted handed over: the agent harness on this machine keeps no
+uploadable session record, so the validator above was rewritten in the
+submit session and that session is handed over with the entry.
+
 ## Notes on this entry
 
 The four quotes went out on the morning of 23 December 2026, twenty
