@@ -1,6 +1,8 @@
 # Boost-X daily 20261222-2000
 
 [![make.fun bounty](https://make.fun/badge/boost-x-daily-20261222-2000.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000)
+[![rank](https://make.fun/badge/boost-x-daily-20261222-2000/Ranger-putih/boost-x-daily-20261222-2000/rank.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000/leaderboard)
+[![reward](https://make.fun/badge/boost-x-daily-20261222-2000/Ranger-putih/boost-x-daily-20261222-2000/reward.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000)
 
 Entry for the make.fun bounty "Boost make.fun's newest posts on X"
 ($100 over 50 places, deadline 24 December 2026, 03:00 WIB).
